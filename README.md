@@ -49,6 +49,13 @@ def my_list_view(request):
     return ToonResponse([1, 2, 3], safe=False)
 ```
 
+Pass `toon_dumps_params` to forward encoding options to `toon_format.encode`, as `json_dumps_params` does for `JsonResponse`:
+
+```python
+def my_pipe_view(request):
+    return ToonResponse({"tags": ["a", "b"]}, toon_dumps_params={"delimiter": "|", "indent_size": 4})
+```
+
 ### Django Modern REST
 
 Register `ToonParser` and `ToonRenderer` on a controller:
