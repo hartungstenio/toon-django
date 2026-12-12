@@ -1,5 +1,4 @@
 import io
-from unittest.mock import patch
 
 import pytest
 import toon_format as toon
@@ -40,13 +39,12 @@ class TestToonParser:
         assert result == data
 
     def test_parse_raises_parse_error_on_invalid_toon(self) -> None:
-        stream = io.BytesIO(b"any payload")
+        stream = io.BytesIO(b"items[2]: a")
 
-        with (
-            patch("toon_django.contrib.rest_framework.toon.decode", side_effect=ValueError("bad")),
-            pytest.raises(ParseError),
-        ):
+        with pytest.raises(ParseError) as exc_info:
             ToonParser().parse(stream)
+
+        assert isinstance(exc_info.value.__cause__, toon.ToonDecodeError)
 
 
 class TestToonRenderer:

@@ -6,7 +6,7 @@ Token-Oriented Object Notation (TOON) format and sets the appropriate
 ``Content-Type`` header automatically.
 """
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any, TypedDict
 
 import toon_format as toon
@@ -29,6 +29,18 @@ class _HttpResponseBaseParams(TypedDict):
     headers: NotRequired[Mapping[str, str] | None]
 
 
+class ToonDumpsParams(TypedDict):
+    """Keyword arguments forwarded to :func:`toon_format.encode`.
+
+    All fields are optional and mirror the encoding options of toon-format 1.x.
+    """
+
+    indent_size: NotRequired[int]
+    delimiter: NotRequired[str]
+    default: NotRequired[Callable[[Any], Any] | None]
+    sort_keys: NotRequired[bool]
+
+
 class ToonResponse(HttpResponse):
     """An HTTP response that serializes *data* as TOON.
 
@@ -42,7 +54,7 @@ class ToonResponse(HttpResponse):
         data: Any,  # noqa: ANN401
         *,
         safe: bool = True,
-        options: toon.EncodeOptions | None = None,
+        toon_dumps_params: ToonDumpsParams | None = None,
         **kwargs: Unpack[_HttpResponseBaseParams],
     ) -> None:
         """Serialize *data* and initialize the HTTP response.
@@ -53,8 +65,10 @@ class ToonResponse(HttpResponse):
             safe: When ``True`` (default), raises :exc:`TypeError` if *data* is
                 not a :class:`dict`, mirroring Django's ``JsonResponse``
                 behaviour.  Pass ``False`` to allow any serializable object.
-            options: Optional :class:`toon_format.EncodeOptions` passed through
-                to :func:`toon_format.encode` to control encoding behaviour.
+            toon_dumps_params: Optional keyword arguments passed through to
+                :func:`toon_format.encode` to control encoding behaviour (e.g.
+                ``indent_size``, ``delimiter``, ``default``, ``sort_keys``),
+                mirroring ``json_dumps_params`` of ``JsonResponse``.
             **kwargs: Additional keyword arguments forwarded to
                 :class:`~django.http.HttpResponse` (e.g. ``status``,
                 ``headers``).
@@ -67,5 +81,5 @@ class ToonResponse(HttpResponse):
             raise TypeError(msg)
 
         kwargs.setdefault("content_type", "text/toon")
-        data = toon.encode(data, options=options)
+        data = toon.encode(data, **(toon_dumps_params or {}))
         super().__init__(content=data, **kwargs)

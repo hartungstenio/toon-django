@@ -33,6 +33,15 @@ class TestToonResponse:
 
         assert toon.decode(response.content.decode()) == [1, 2, 3]
 
-    def test_options(self) -> None:
-        response = ToonResponse([{"a": 1}, {"b": 2}], safe=False, options={"delimiter": "|", "indent": 1})
-        assert response.content == b"[2|]:\n - a: 1\n - b: 2"
+    def test_toon_dumps_params(self) -> None:
+        response = ToonResponse(
+            {"b": [{"x": 1, "y": 2}], "a": 1},
+            toon_dumps_params={"delimiter": "|", "indent_size": 4, "sort_keys": True},
+        )
+
+        assert response.content == b"a: 1\nb[1|]{x|y}:\n    1|2"
+
+    def test_toon_dumps_params_default(self) -> None:
+        response = ToonResponse({"value": object()}, toon_dumps_params={"default": lambda _: "fallback"})
+
+        assert toon.decode(response.content.decode()) == {"value": "fallback"}
